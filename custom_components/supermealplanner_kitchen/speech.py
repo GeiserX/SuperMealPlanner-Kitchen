@@ -244,7 +244,7 @@ _COMMANDS = {
             r"(?:cook|make|prepare) (?P<dish>.+)",
             r"(?:start )?(?:cooking|making|preparing) (?P<dish>.+)",
             r"(?:(?:open|show|show me|read|start|go to) )?(?:the )?recipe (?:for|of) (?P<dish>.+)",
-            r"(?:open|show me|start) (?P<dish>.+?)(?: recipe)?",
+            r"(?:open|show me|start) (?P<dish>.+) recipe",
         ],
     },
     "es": {
@@ -316,7 +316,6 @@ _COMMANDS = {
             r"(?:cocinar|cocina|preparar|prepara|hacer|haz) (?P<dish>.+)",
             r"(?:(?:abre|abrir|muestra|muestrame|ensename|pon|ponme|lee|dame) )?(?:la )?receta "
             r"(?:de |del |para )?(?P<dish>.+)",
-            r"(?:abre|empieza|empieza con) (?P<dish>.+)",
         ],
     },
 }
@@ -398,49 +397,65 @@ def moves(text: str, language: str) -> bool:
     return not {normal(text), said, _after(ASKING, said, language)} & AGREES[language]
 
 
-SMALL_WORDS = set(
-    "the a an of with and some my our today tonight todays "
-    "el la los las un una unos unas de del con y al en mi hoy".split()
-)
+# By language: "un" is an article in Spanish and turns "salted" around in English
+SMALL_WORDS = {
+    "en": set("the a an of with and some my our today tonight todays".split()),
+    "es": set("el la los las un una unos unas de del con y al en mi hoy".split()),
+}
 
 
-def _tokens(text: str) -> list[str]:
-    return [w for w in normal(text).split() if w not in SMALL_WORDS]
+def _tokens(text: str, language: str) -> list[str]:
+    return [w for w in normal(text).split() if w not in SMALL_WORDS[language]]
 
 
 # Letters that sound the same: "rise" is "rice", "merlusa" is "merluza"
-_SOUNDS = [("ll", "y"), ("c(?=[ei])|z", "s"), ("v", "b")]
+_SOUNDS = {
+    "en": [("c(?=[ei])|z", "s")],
+    "es": [("c(?=[ei])|z", "s"), ("ll", "y"), ("v", "b")],
+}
 
 
-def _key(words: list[str]) -> str:
+def _key(words: list[str], language: str) -> str:
     """How the words sound, without plurals or spaces: "beet roots" is "beetroot"."""
     key = ""
     for word in words:
-        for letters, sound in _SOUNDS:
+        for letters, sound in _SOUNDS[language]:
             word = re.sub(letters, sound, word)
         key += re.sub(r"(?<=\w{3})(?:es|e|s)$", "", word)
     return key
 
 
-def find_dishes(said: str, dishes: dict[str, str]) -> list[str]:
+def _names(key: str, name: list[str], language: str) -> bool:
+    """Whether it is a piece of the name, and not what the dish is without."""
+    for i, j in combinations(range(len(name) + 1), 2):
+        if _key(name[i:j], language) == key:
+            without = name[i - 1 : i] in (["sin"], ["no"], ["without"]) or name[j : j + 1] == [
+                "free"
+            ]
+            if not without:
+                return True
+    return False
+
+
+def find_dishes(said: str, dishes: dict[str, str], language: str) -> list[str]:
     """The ids of the dishes ({id: name}) that `said` names: none, the one, or several.
 
     It has to be the name or an unbroken piece of it. Strict, because a wrong yes opens a recipe
     with what someone cannot eat, and a wrong no only asks the chef: "salad without nuts" is not
     "Salad without gluten with nuts", though every word of it is there.
     """
-    if not (key := _key(_tokens(said))):
+    words = _tokens(said, language)
+    # "The recipe for four" is about people, not about the "Pizza four cheeses"
+    if all(word.isdecimal() or any(word in table for table in _NUMBER.values()) for word in words):
         return []
-    names = {rid: _tokens(name) for rid, name in dishes.items()}
-    exact = [rid for rid, name in names.items() if _key(name) == key]
-    return exact or [
-        rid
-        for rid, name in names.items()
-        if any(_key(name[i:j]) == key for i, j in combinations(range(len(name) + 1), 2))
-    ]
+    key = _key(words, language)
+    names = {rid: _tokens(name, language) for rid, name in dishes.items()}
+    exact = [rid for rid, name in names.items() if _key(name, language) == key]
+    return exact or [rid for rid, name in names.items() if _names(key, name, language)]
 
 
 def meal_word(said: str, language: str) -> str | None:
     """The meal in "cook dinner" or "cocina la cena"."""
-    words = [w for w in normal(said).split() if w in MEAL_WORDS[language] or w not in SMALL_WORDS]
+    small = SMALL_WORDS[language] - MEAL_WORDS[language].keys()
+    words = [w for w in normal(said).split() if w not in small]
     return MEAL_WORDS[language].get(words[0]) if len(words) == 1 else None

@@ -92,6 +92,10 @@ def test_commands(language: str, action: str, said: str) -> None:
         ("en", "Can you make dinner?"),
         ("en", "Is step 3 done?"),
         ("en", "Done step 3"),
+        ("en", "Open the oven"),
+        ("en", "Start over"),
+        ("en", "Show me tonight"),
+        ("es", "Abre el horno"),
         ("es", "¿Puedes cambiar la cena?"),
         ("es", "¿Puedes hacer la merluza sin sal?"),
         ("es", "¿Ya está el paso 3?"),
@@ -184,7 +188,8 @@ DISHES = {
     ],
 )
 def test_dishes(said: str, found: list[str]) -> None:
-    assert find_dishes(said, DISHES) == found
+    language = "es" if found == ["merluza"] or "merluza" in said else "en"
+    assert find_dishes(said, DISHES, language) == found
 
 
 def test_cook_a_dish_and_the_word_recipe() -> None:
@@ -229,7 +234,7 @@ def test_a_wish_about_an_ingredient_never_opens_the_plain_recipe(name: str, wish
         if wish == "sin" and words[i] in ("sin", "gluten"):
             continue  # that is the name itself
         said = " ".join([*words[:i], wish, *words[i:]])
-        assert find_dishes(said, NAMES) == [], said
+        assert find_dishes(said, NAMES, "es") == find_dishes(said, NAMES, "en") == [], said
 
 
 @pytest.mark.parametrize(
@@ -251,14 +256,24 @@ def test_a_wish_about_an_ingredient_never_opens_the_plain_recipe(name: str, wish
         ("salad with jam", "Roasted yam salad"),
         ("tart nonectarine", "Nectarine tart"),
         ("pear barley soup", "Pearl barley soup"),
+        ("four", "Four cheese pizza"),
+        ("para cuatro", "Pizza cuatro quesos"),
+        ("2", "2-ingredient banana pancakes"),
+        ("eggs", "Egg-free pancakes"),
+        ("huevo", "Bizcocho sin huevo"),
     ],
 )
 def test_words_taken_from_the_name_do_not_make_it_the_name(said: str, name: str) -> None:
-    assert find_dishes(said, {"x": name}) == []
+    assert find_dishes(said, {"x": name}, "es") == find_dishes(said, {"x": name}, "en") == []
+
+
+@pytest.mark.parametrize("said", ["un-salted butter chicken", "un salted butter chicken"])
+def test_an_english_un_is_not_an_article(said: str) -> None:
+    assert find_dishes(said, {"x": "Salted butter chicken"}, "en") == []
 
 
 def test_a_name_with_such_a_word_still_opens() -> None:
-    assert find_dishes("la pasta sin gluten", NAMES) == ["gluten"]
+    assert find_dishes("la pasta sin gluten", NAMES, "es") == ["gluten"]
 
 
 FOODS_EN = (
@@ -290,8 +305,10 @@ FOODS_ES = (
 )
 
 
-@pytest.mark.parametrize("foods", [FOODS_EN, FOODS_ES])
-def test_two_foods_are_never_the_same_word(foods: str) -> None:
+@pytest.mark.parametrize(("language", "foods"), [("en", FOODS_EN), ("es", FOODS_ES)])
+def test_two_foods_are_never_the_same_word(language: str, foods: str) -> None:
     assert [
-        pair for pair in combinations(foods.split(), 2) if _key([pair[0]]) == _key([pair[1]])
+        pair
+        for pair in combinations(foods.split(), 2)
+        if _key([pair[0]], language) == _key([pair[1]], language)
     ] == []

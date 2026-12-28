@@ -241,7 +241,7 @@ class Kitchen(DataUpdateCoordinator[Menu]):
         word = meal_word(said, language)
         if word and (meal := self.data.meal(word)):
             return list(dict.fromkeys(dish["recipe"] for dish in meal.dishes))
-        return find_dishes(said, self.data.dishes)
+        return find_dishes(said, self.data.dishes, language)
 
     @property
     def state(self) -> dict[str, Any]:
