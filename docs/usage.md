@@ -18,7 +18,7 @@ A sentence is a command only when the whole sentence is one. Everything else goe
 | Hear the ingredients | "Ingredients", "What do I need?" | "Ingredientes", "¿Qué necesito?" |
 
 "Cook" and "cocina" open today's dishes. Part of the name is enough, and small mistakes of the speech to text
-are fine. When two dishes match, it names them and opens neither. A dish that is not on today's menu goes to the chef.
+are fine. With any other word in it, such as "without nuts" or "for six", the request goes to the chef. When two dishes match, it names them and opens neither. A dish that is not on today's menu goes to the chef.
 
 ## The day
 

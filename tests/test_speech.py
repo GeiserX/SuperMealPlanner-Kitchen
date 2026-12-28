@@ -1,10 +1,13 @@
 """Whole sentences only, in both languages."""
 
+from itertools import combinations
+
 import pytest
 
 from custom_components.supermealplanner_kitchen.speech import (
     MEALS,
     WORDS,
+    _alike,
     find_dishes,
     meal_word,
     normal,
@@ -164,6 +167,18 @@ DISHES = {
         ("something with fish", []),
         ("hake tomorrow", []),
         ("hake without potatoes", []),
+        # a wish is never swallowed by the name
+        ("the hake no potatoes", []),
+        ("merluza sin patatas", []),
+        ("merluza sinpatatas", []),
+        ("hake 2 potatoes", []),
+        ("rice no chicken", []),
+        ("chickpea rice", []),
+        ("beef root", []),
+        # how it sounds
+        ("rise with chicken", ["rice-chicken"]),
+        ("mer luza", ["merluza"]),
+        ("merlusa al orno", ["merluza"]),
         ("baked hake with potatoes for six", []),
         ("merluza al horno con patatas sin sal", []),
     ],
@@ -191,3 +206,64 @@ def test_both_languages_say_the_same_things() -> None:
 
 def test_normal() -> None:
     assert normal("¡Qué hay, pues!  What's  UP?") == "que hay pues whats up"
+
+
+NAMES = {
+    "salad": "Ensalada con nueces",
+    "chicken": "Chicken with peanuts",
+    "salmon": "Baked salmon with potatoes",
+    "lentils": "Guiso de lentejas con verduras",
+    "gluten": "Pasta sin gluten",
+    "soja": "Pollo con soja",
+}
+
+
+@pytest.mark.parametrize("name", NAMES.values())
+@pytest.mark.parametrize("wish", ["no", "sin", "without", "sin nada de", "not", "2", "less", "mas"])
+def test_a_wish_about_an_ingredient_never_opens_the_plain_recipe(name: str, wish: str) -> None:
+    """Somebody may be allergic to it."""
+    words = name.split()
+    for i in range(1, len(words)):
+        if wish == "sin" and words[i] in ("sin", "gluten"):
+            continue  # that is the name itself
+        said = " ".join([*words[:i], wish, *words[i:]])
+        assert find_dishes(said, NAMES) == [], said
+
+
+def test_a_name_with_such_a_word_still_opens() -> None:
+    assert find_dishes("la pasta sin gluten", NAMES) == ["gluten"]
+    assert find_dishes("pollo con soya", NAMES) == ["soja"]
+
+
+FOODS_EN = (
+    "almond peanut walnut cashew hazelnut pistachio pecan chestnut nut egg milk cheese cream "
+    "butter yogurt wheat gluten soy tofu sesame shrimp prawn crab lobster clam mussel oyster "
+    "squid octopus fish cod hake tuna salmon sardine anchovy trout bass bream turkey chicken "
+    "chickpea chicory duck beef beet veal lamb pork ham bacon sausage rice pasta noodle bread "
+    "potato tomato carrot onion garlic leek celery pepper paprika chili cucumber courgette "
+    "zucchini pumpkin squash spinach kale cabbage cauliflower broccoli lettuce rocket bean "
+    "pea lentil corn mushroom olive caper lemon lime orange apple pear peach plum apricot "
+    "cherry strawberry raspberry blueberry grape melon watermelon banana mango pineapple "
+    "avocado coconut honey sugar salt vinegar mustard mayonnaise curry cumin cinnamon ginger "
+    "parsley basil mint oregano thyme rosemary oat barley quinoa couscous bulgur risotto soup "
+    "stew salad pie tart cake omelette "
+)
+FOODS_ES = (
+    "almendra cacahuete nuez nueces anacardo avellana pistacho castana huevo leche queso nata "
+    "mantequilla yogur trigo gluten soja tofu sesamo gamba langostino cangrejo langosta "
+    "almeja mejillon ostra calamar pulpo pescado bacalao merluza atun salmon sardina anchoa "
+    "boqueron trucha lubina dorada pavo pollo garbanzo pato ternera cordero cerdo jamon bacon "
+    "salchicha arroz pasta fideo pan patata tomate zanahoria cebolla ajo puerro apio pimiento "
+    "pimenton guindilla pepino calabacin calabaza espinaca kale col coliflor brocoli lechuga "
+    "rucula alubia judia guisante lenteja maiz champinon seta aceituna alcaparra limon lima "
+    "naranja manzana pera melocoton ciruela albaricoque cereza fresa frambuesa arandano uva "
+    "melon sandia platano mango pina aguacate coco miel azucar sal vinagre mostaza mayonesa "
+    "curry comino canela jengibre perejil albahaca menta oregano tomillo romero avena cebada "
+    "quinoa cuscus risotto sopa guiso ensalada tarta tortilla habas hueso caldo pisto "
+    "cocido carne crema "
+)
+
+
+@pytest.mark.parametrize("foods", [FOODS_EN, FOODS_ES])
+def test_two_foods_are_never_the_same_word(foods: str) -> None:
+    assert [pair for pair in combinations(foods.split(), 2) if _alike(*pair)] == []

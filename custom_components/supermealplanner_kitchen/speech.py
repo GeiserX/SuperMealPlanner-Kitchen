@@ -410,11 +410,35 @@ def _stem(word: str) -> str:
     return re.sub(r"(?<=\w{3})e?s$", "", word)
 
 
+# Letters that sound the same in one of the languages: "rise" is "rice", "soya" is "soja"
+_SOUNDS = [
+    ("ll", "y"),
+    ("j", "y"),
+    ("qu", "k"),
+    ("c(?=[ei])|z", "s"),
+    ("c", "k"),
+    ("v", "b"),
+    ("h", ""),
+]
+
+
+def _sound(word: str) -> str:
+    for letters, sound in _SOUNDS:
+        word = re.sub(letters, sound, word)
+    return _stem(word)
+
+
 def _alike(a: str, b: str) -> bool:
-    """The same word, its plural, or a small slip of the speech to text."""
-    if a == b or _stem(a) == _stem(b):
+    """The same word, its plural, or a small slip of the speech to text.
+
+    Strict, because a wrong yes opens a recipe with what someone cannot eat, and a wrong no only
+    asks the chef: "chickpea" is not "chicken", "sinnueces" is not "nueces".
+    """
+    if a == b or _stem(a) == _stem(b) or _sound(a) == _sound(b):
         return True
-    return min(len(a), len(b)) >= 4 and SequenceMatcher(None, a, b).ratio() >= 0.8
+    if a[0] != b[0] or min(len(a), len(b)) < 4:
+        return False
+    return SequenceMatcher(None, a, b).ratio() >= 0.88
 
 
 def _matches(said: list[str], name: list[str]) -> bool:
@@ -426,7 +450,7 @@ def _matches(said: list[str], name: list[str]) -> bool:
             (x for x in left if _alike(x, said[i])), None
         )
         if hit is None and i + 1 < len(said):  # "beet root" for "beetroot"
-            hit = next((x for x in left if _alike(x, said[i] + said[i + 1])), None)
+            hit = next((x for x in left if x == said[i] + said[i + 1]), None)
             next(words)
         if hit is None:
             return False
