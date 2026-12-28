@@ -209,10 +209,10 @@ class KitchenAgent(conversation.ConversationEntity):
         dishes = kitchen.data.dishes if kitchen.fresh else {}
         word = meal_word(said, language)
         meal = self._meal(word) if word else None
-        # "salad" is a meal and also a word in the names of dishes
-        found = find_dishes(said, dishes) if meal is None or word == "side" else []
-        if meal and not found:
+        if meal:
             found = list(dict.fromkeys(d["recipe"] for d in meal.dishes))
+        else:
+            found = find_dishes(said, dishes)
         if not found:
             return None
         if len(found) > 1:
