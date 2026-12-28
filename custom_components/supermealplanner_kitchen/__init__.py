@@ -37,27 +37,36 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: KitchenConfigEntry) -> bool:
-    """Read the day, then add the agent and the panel."""
+    """Add the panel, read the day, then add the agent."""
+    # First, and it stays through a reload: a browser that finds its panel gone goes to another
+    # page, and nobody touches the kitchen screen to bring it back.
+    if not frontend.async_panel_exists(hass, PANEL_PATH):
+        await panel_custom.async_register_panel(
+            hass,
+            frontend_url_path=PANEL_PATH,
+            webcomponent_name=PANEL_ELEMENT,
+            module_url=hass.data[MODULE_URL],
+            sidebar_title="Kitchen",
+            sidebar_icon="mdi:chef-hat",
+            config={"entry_id": entry.entry_id},
+        )
     client = Client(async_get_clientsession(hass), entry.data[CONF_URL], entry.data[CONF_TOKEN])
     kitchen = Kitchen(hass, entry, client)
     await kitchen.async_config_entry_first_refresh()
     entry.runtime_data = kitchen
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    await panel_custom.async_register_panel(
-        hass,
-        frontend_url_path=PANEL_PATH,
-        webcomponent_name=PANEL_ELEMENT,
-        module_url=hass.data[MODULE_URL],
-        sidebar_title="Kitchen",
-        sidebar_icon="mdi:chef-hat",
-        config={"entry_id": entry.entry_id},
-    )
     kitchen.start()
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: KitchenConfigEntry) -> bool:
-    """Take the agent and the panel away."""
-    if unloaded := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+    """Take the agent away, and the panel too when the entry is being disabled."""
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded and entry.disabled_by:
         frontend.async_remove_panel(hass, PANEL_PATH)
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: KitchenConfigEntry) -> None:
+    """Take the panel away for good."""
+    frontend.async_remove_panel(hass, PANEL_PATH, warn_if_unknown=False)

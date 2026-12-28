@@ -118,3 +118,12 @@ test("a rejected subscription retries once, then stops on removal", async t => {
   t.mock.timers.tick(5000);
   assert.equal(requests.length, 2);
 });
+
+test("the hint is a sentence that opens a recipe", () => {
+  const words = { dish: name => `cook ${name}`, start: meal => `cook ${meal.name}`, ask: "ask" };
+  const hake = { recipe: "hake", name: "Baked hake" };
+  assert.equal(Panel.suggest(words, { name: "Dinner", dishes: [hake] }), "cook Dinner");
+  assert.equal(Panel.suggest(words, { name: "Dinner", dishes: [hake, hake] }), "cook Dinner");
+  assert.equal(Panel.suggest(words, { name: "Dinner", dishes: [hake, { recipe: "soup", name: "Soup" }] }), "cook Baked hake");
+  assert.equal(Panel.suggest(words, null), "ask");
+});

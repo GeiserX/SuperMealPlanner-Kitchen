@@ -4,7 +4,7 @@ const labels = {
   en: {
     title: "Kitchen", waiting: "Waiting for today’s menu…", empty: "No more meals today",
     tasks: "Today’s tasks", clear: "No tasks today", hint: "Try saying",
-    start: meal => `“Cook ${meal.name.toLowerCase()}”`, ask: "“What’s for dinner?”", ingredients: "Ingredients",
+    start: meal => `“Cook ${meal.name.toLowerCase()}”`, dish: name => `“Cook ${name}”`, ask: "“What’s for dinner?”", ingredients: "Ingredients",
     noSteps: "This recipe has no steps.",
     step: (i, n) => `Step ${i} of ${n}`, upNext: "Up next", next: "Next",
     previous: "Back", home: "Home", thinking: "Thinking…", failed: "I couldn’t answer. Please try again.",
@@ -13,6 +13,7 @@ const labels = {
   es: {
     title: "Cocina", waiting: "Esperando el menú de hoy…", empty: "No quedan comidas para hoy",
     tasks: "Tareas de hoy", clear: "Hoy no hay tareas", hint: "Prueba a decir",
+    dish: name => `«Cocina ${name}»`,
     start: meal => `«Prepara ${meal.id === "breakfast" ? "el" : "la"} ${meal.name.toLowerCase()}»`,
     ask: "«¿Qué hay para cenar?»", ingredients: "Ingredientes",
     noSteps: "Esta receta no tiene pasos.",
@@ -164,6 +165,13 @@ function fit(node, baseSize) {
 }
 
 class KitchenPanel extends HTMLElement {
+  // What to say now. "Cook lunch" opens nothing when lunch has two dishes, so name one.
+  static suggest(w, meal) {
+    const recipes = new Set((meal?.dishes || []).map(dish => dish.recipe));
+    if (recipes.size > 1) return w.dish(meal.dishes[0].name);
+    return recipes.size && meal.name ? w.start(meal) : w.ask;
+  }
+
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -383,7 +391,7 @@ class KitchenPanel extends HTMLElement {
     if (!tasks.length && today) tasks.push(el("p", "item", w.clear));
     main.append(menu, this.list(w.tasks, "tasks", tasks));
     const hint = el("div", "hint");
-    hint.append(icon("voice"), w.hint, el("strong", "", meal?.dishes?.length && meal.name ? w.start(meal) : w.ask));
+    hint.append(icon("voice"), w.hint, el("strong", "", KitchenPanel.suggest(w, meal)));
     footer.append(hint);
   }
 

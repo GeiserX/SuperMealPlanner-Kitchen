@@ -5,7 +5,7 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.frontend import DATA_PANELS
-from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -175,6 +175,8 @@ async def test_server_down_at_start(hass: HomeAssistant, server: FakeServer) -> 
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert PANEL_PATH in hass.data[DATA_PANELS]  # an open screen stays on it and waits
+    await hass.config_entries.async_remove(entry.entry_id)
     assert PANEL_PATH not in hass.data[DATA_PANELS]
 
 
@@ -201,12 +203,25 @@ async def test_unload_and_reload(
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert asking.cancelled()
-    assert PANEL_PATH not in hass.data[DATA_PANELS]
+    assert hass.data[DATA_PANELS][PANEL_PATH] is panel  # else the browser leaves the page
     assert hass.states.get(AGENT).state == "unavailable"
     asked = len(server.requests)
     for hours in (1, 6, 24):
         await later(hass, evening, hours=hours)
     assert len(server.requests) == asked  # no timer is left behind
     assert await hass.config_entries.async_setup(entry.entry_id)
-    assert PANEL_PATH in hass.data[DATA_PANELS]
+    assert hass.data[DATA_PANELS][PANEL_PATH] is panel
     assert entry.runtime_data is not kitchen
+
+
+async def test_the_panel_goes_with_a_disabled_or_removed_entry(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+    await hass.async_block_till_done()
+    assert PANEL_PATH not in hass.data[DATA_PANELS]
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
+    await hass.async_block_till_done()
+    assert PANEL_PATH in hass.data[DATA_PANELS]
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert PANEL_PATH not in hass.data[DATA_PANELS]
