@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Pair the kitchen with SuperMealPlanner",
+        "description": "Send /pair to the bot in your private chat with it, then enter its six digits here. What the kitchen asks the chef is asked as you.",
+        "data": {
+          "url": "Server address",
+          "code": "Pairing code"
+        },
+        "data_description": {
+          "url": "As Home Assistant reaches it, for example http://supermealplanner:8080",
+          "code": "Good for ten minutes and one use"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Pair the kitchen again",
+        "description": "SuperMealPlanner no longer knows this device. Send /pair to the bot in your private chat with it, then enter its six digits here.",
+        "data": {
+          "code": "Pairing code"
+        },
+        "data_description": {
+          "code": "Good for ten minutes and one use"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach SuperMealPlanner at that address.",
+      "invalid_code": "That code is wrong, already used or too old. Ask the bot for a new one.",
+      "invalid_url": "Enter an address that starts with http:// or https://.",
+      "too_many_codes": "Too many wrong codes. Wait some minutes and ask the bot for a new one."
+    },
+    "abort": {
+      "reauth_successful": "The kitchen is paired again."
+    }
+  }
+}

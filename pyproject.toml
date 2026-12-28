@@ -1,0 +1,18 @@
+# Only the tools' settings: Home Assistant runs custom_components/ as it is.
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "D", "E", "F", "I", "PT", "RUF", "SIM", "UP", "W"]
+ignore = ["D105", "D401", "RUF001", "SIM905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ASYNC110", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"

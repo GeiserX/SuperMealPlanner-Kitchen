@@ -1,0 +1,12 @@
+# What the integrations this one depends on install by themselves at run time, and what the test
+# plugin patches. Install with -c <homeassistant>/package_constraints.txt, which has the versions.
+aiohasupervisor
+gazetteer-matcher
+ha-ffmpeg
+habluetooth
+hassil
+home-assistant-frontend
+home-assistant-intents
+mutagen
+pymicro-vad
+pyspeex-noise

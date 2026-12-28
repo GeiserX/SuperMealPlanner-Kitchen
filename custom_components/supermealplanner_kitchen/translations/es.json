@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vincular la cocina con SuperMealPlanner",
+        "description": "Envía /vincular al bot en tu chat privado con él y escribe aquí sus seis dígitos. Lo que la cocina pregunte al chef lo preguntará en tu nombre.",
+        "data": {
+          "url": "Dirección del servidor",
+          "code": "Código"
+        },
+        "data_description": {
+          "url": "Como la ve Home Assistant, por ejemplo http://supermealplanner:8080",
+          "code": "Vale diez minutos y un solo uso"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Vincular la cocina otra vez",
+        "description": "SuperMealPlanner ya no reconoce este dispositivo. Envía /vincular al bot en tu chat privado con él y escribe aquí sus seis dígitos.",
+        "data": {
+          "code": "Código"
+        },
+        "data_description": {
+          "code": "Vale diez minutos y un solo uso"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se pudo conectar con SuperMealPlanner en esa dirección.",
+      "invalid_code": "El código es incorrecto, ya se usó o ha caducado. Pide otro al bot.",
+      "invalid_url": "Escribe una dirección que empiece por http:// o https://.",
+      "too_many_codes": "Demasiados códigos incorrectos. Espera unos minutos y pide otro al bot."
+    },
+    "abort": {
+      "reauth_successful": "La cocina está vinculada otra vez."
+    }
+  }
+}
