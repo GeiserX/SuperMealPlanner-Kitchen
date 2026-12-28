@@ -55,5 +55,7 @@ Ask anything else: "Can I use cod instead?", "Next week, can we have fish?", "¿
 
 - The question is on the screen at once. With a voice that streams, you hear "One moment" while the chef thinks.
 - When the chef asks something, such as "Yes or no?", the microphone opens again. Answer without the wake word.
-  Until you answer, every sentence goes to the chef, also "next". After about a minute, commands work again.
+  With a recipe open, "next", "back", "repeat", "step 3" and "ingredients" still work. Every other sentence goes to
+  the chef until you answer, also "go on" and "continue", which can mean yes. After about a minute, all commands
+  work again.
 - After two minutes without an answer it stops waiting. The answer is then in the household's chat.

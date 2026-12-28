@@ -328,6 +328,26 @@ def understand(text: str, language: str) -> Command | None:
     return None
 
 
+# With a question of the chef open, these still move the recipe: hands are wet and the chef is slow.
+MOVES = {"next", "previous", "back", "step", "repeat", "ingredients"}
+# Unless the word can be the answer: "Shall I change it?" "Go on."
+AGREES = {
+    "en": {"go on", "continue", "carry on", "forward", "go forward"},
+    "es": {
+        *("adelante", "avanza", "avanzar", "continua", "continuar", "sigue", "seguir"),
+        *("que mas", "y que mas"),
+    },
+}
+
+
+def moves(text: str, language: str) -> bool:
+    """Whether it can only be about the recipe, also as the reply to a question of the chef."""
+    command = understand(text, language)
+    if command is None or command.action not in MOVES:
+        return False
+    return not {normal(text), _bare(normal(text), language)} & AGREES[language]
+
+
 SMALL_WORDS = set(
     "the a an of with and some my our today tonight todays "
     "el la los las un una unos unas de del con y al en mi hoy".split()

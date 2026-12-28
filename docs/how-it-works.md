@@ -91,7 +91,8 @@ Errors: `not_found` (no such entry or recipe), `unavailable` (the server does no
 
 ## What answers what
 
-1. **A question the chef asked is open** ("Yes or no?"): everything goes to the chef, so a "yes" reaches it.
+1. **A question the chef asked is open** ("Yes or no?"): what you say goes to the chef, so a "yes" reaches it.
+   With a recipe open, the commands that can only be about it (next, back, repeat, step 3, ingredients) still win.
    Home Assistant does not tell an agent when the microphone closes, so the question stays open for the time
    it takes to read it out and 45 seconds more, in that conversation only. A tap on the panel closes it.
 2. **Kitchen commands** (next, back, repeat, step 3, ingredients, what is for dinner, today's tasks, cook

@@ -133,7 +133,7 @@ async def test_everything_else_goes_to_the_chef(
     assert kitchen.state["view"] == "cook"
 
 
-async def test_an_open_question_takes_everything(voice: Voice, server: FakeServer) -> None:
+async def test_an_open_question_goes_to_the_chef(voice: Voice, server: FakeServer) -> None:
     server.auto = ("done", "I can swap the hake for cod. Yes or no?")
     await voice.say("I have no hake")
     assert voice.listening
@@ -146,6 +146,24 @@ async def test_an_open_question_takes_everything(voice: Voice, server: FakeServe
     assert not voice.listening
     assert await voice.say("next") == WORDS["en"]["no_recipe"]
     assert server.asked[-1] == "yes"
+
+
+async def test_the_recipe_moves_with_a_question_open(
+    voice: Voice, kitchen: Any, server: FakeServer
+) -> None:
+    question = "I can swap the hake for cod. Yes or no?"
+    await kitchen.async_command("cook", recipe="hake-bake")
+    server.auto = ("done", question)
+    await voice.say("I have no hake")
+    assert await voice.say("repeat") == question
+    assert voice.listening
+    await voice.say("go on")  # an answer: yes
+    assert server.asked == ["I have no hake", "go on"]
+    assert kitchen.state["cook"]["step"] == 0
+    assert (await voice.say("next")).startswith("Step 2 of 3.")
+    assert not voice.listening
+    assert kitchen.state["view"] == "cook"
+    assert server.asked == ["I have no hake", "go on"]
 
 
 async def test_an_open_question_is_of_one_conversation_and_does_not_last(

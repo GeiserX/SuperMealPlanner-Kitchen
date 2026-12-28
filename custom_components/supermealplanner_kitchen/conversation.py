@@ -23,6 +23,7 @@ from .speech import (
     lang,
     listed,
     meal_word,
+    moves,
     say,
     understand,
 )
@@ -86,9 +87,13 @@ class KitchenAgent(conversation.ConversationEntity):
     ) -> conversation.ConversationResult:
         """Try the chef's open question, the kitchen commands, the timers and then the chef."""
         language = lang(user_input.language)
-        if not self._question_open(chat_log.conversation_id):
+        asked = self._question_open(chat_log.conversation_id)
+        if not asked or (self.kitchen.recipe and moves(user_input.text, language)):
             if said := await self._command(user_input.text, language):
-                return self._done(user_input, chat_log, said)
+                result = self._done(user_input, chat_log, said)
+                if asked and self.kitchen.answer:  # "repeat" read the question out again
+                    self._listen(result, chat_log.conversation_id)
+                return result
             # Only the timer sentences, by the agent that owns them. The input goes on as it came,
             # so the timer starts on the device that heard it.
             if response := await conversation.async_handle_intents(
@@ -122,11 +127,16 @@ class KitchenAgent(conversation.ConversationEntity):
         # Home Assistant listens again when the last thing said ends in a question
         result = conversation.async_get_result_from_chat_log(user_input, chat_log)
         if result.continue_conversation:
-            spoken = len(result.response.speech["plain"]["speech"]) / CHARACTERS_A_SECOND
-            self.kitchen.questions[chat_log.conversation_id] = dt_util.utcnow() + dt.timedelta(
-                seconds=QUESTION_OPEN + spoken
-            )
+            self._listen(result, chat_log.conversation_id)
         return result
+
+    def _listen(self, result: conversation.ConversationResult, conversation_id: str) -> None:
+        """The chef's question was read out: open the microphone and wait for the answer."""
+        result.continue_conversation = True
+        spoken = len(result.response.speech["plain"]["speech"]) / CHARACTERS_A_SECOND
+        self.kitchen.questions[conversation_id] = dt_util.utcnow() + dt.timedelta(
+            seconds=QUESTION_OPEN + spoken
+        )
 
     def _done(
         self,
