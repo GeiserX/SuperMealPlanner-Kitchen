@@ -1,0 +1,17 @@
+language: "en-US"
+tone_instructions: "Be direct and concise. No fluff."
+reviews:
+  profile: "chill"
+  poem: false
+  sequence_diagrams: false
+  suggested_reviewers: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!docs/images/**"
+  path_instructions:
+    - path: "custom_components/**"
+      instructions: |
+        The pairing token must never reach the browser, a log line or an entity. The panel inserts
+        recipe and chef text as text, never as HTML. Every spoken string exists in English and Spanish.

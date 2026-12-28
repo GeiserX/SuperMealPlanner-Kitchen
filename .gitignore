@@ -6,3 +6,6 @@ __pycache__/
 .venv/
 node_modules/
 uv.lock
+.beads/issues.jsonl
+.beads/interactions.jsonl
+.beads/events.jsonl
