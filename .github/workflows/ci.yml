@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1" # Home Assistant changes under us
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uvx ruff@0.17.8 check .
+      - run: uvx ruff@0.17.8 format --check .
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # the oldest version that works, and the one this is made for
+        homeassistant: ["2026.10.4", "2026.12.3"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install
+        run: |
+          uv venv --python 3.14
+          uv pip install pytest-homeassistant-custom-component==0.13.375
+          uv pip install homeassistant==${{ matrix.homeassistant }}
+          uv pip install -r tests/requirements.txt \
+            -c .venv/lib/python3.14/site-packages/homeassistant/package_constraints.txt
+      - run: .venv/bin/python tests/run.py -q --timeout 60
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - run: node --test "tests/frontend/*.test.js"
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: hacs/action@22.5.0
+        with:
+          category: integration
+          ignore: brands
