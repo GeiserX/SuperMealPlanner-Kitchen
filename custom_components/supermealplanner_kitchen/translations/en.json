@@ -27,7 +27,7 @@
     "error": {
       "cannot_connect": "Could not reach SuperMealPlanner at that address.",
       "invalid_code": "That code is wrong, already used or too old. Ask the bot for a new one.",
-      "invalid_url": "Enter an address that starts with http:// or https://.",
+      "invalid_url": "Enter an address that starts with http:// or https://, without a user name or password.",
       "too_many_codes": "Too many wrong codes. Wait some minutes and ask the bot for a new one."
     },
     "abort": {

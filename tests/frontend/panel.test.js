@@ -29,7 +29,8 @@ function fixture(t, entry) {
   const requests = [];
   const conn = Object.assign(new EventTarget(), {
     connected: true,
-    subscribeMessage(send, message) {
+    subscribeMessage(send, message, options) {
+      assert.deepEqual(options, { resubscribe: false });
       return new Promise((resolve, reject) => {
         requests.push({ send, message, resolve, reject });
       });
@@ -63,7 +64,8 @@ test("the only loaded entry needs no id and command failures are recoverable", a
   assert.equal(panel.status.textContent, "");
 });
 
-test("reconnect on the same connection preserves data and lets HA resubscribe", t => {
+test("reconnect on the same connection keeps the data and retries a refused subscription", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { panel, requests, conn } = fixture(t);
   const data = { view: "cook", online: true };
   requests[0].send(data);
@@ -71,12 +73,44 @@ test("reconnect on the same connection preserves data and lets HA resubscribe", 
   conn.dispatchEvent(new Event("disconnected"));
   assert.equal(panel.status.textContent, "Offline");
   assert.equal(panel.state, data);
+  requests[0].resolve(() => assert.fail("an id of the old connection"));
   conn.connected = true;
   conn.dispatchEvent(new Event("ready"));
-  assert.equal(panel.status.textContent, "");
-  assert.equal(requests.length, 1);
-  requests[0].send({ online: false });
+  await Promise.resolve();
+  assert.equal(requests.length, 2);
+  requests[1].reject(new Error("not_found")); // the entry is still loading
+  await Promise.resolve();
   assert.equal(panel.status.textContent, "Offline");
+  assert.equal(panel.state, data);
+  t.mock.timers.tick(5000);
+  assert.equal(requests.length, 3);
+  requests[2].send({ online: true });
+  assert.equal(panel.status.textContent, "");
+});
+
+test("a page opened without a connection subscribes once it is there", t => {
+  const { panel, requests } = fixture(t);
+  const conn = Object.assign(new EventTarget(), { connected: false, subscribeMessage: panel.ha.connection.subscribeMessage });
+  panel.hass = { connection: conn };
+  assert.equal(requests.length, 1);
+  assert.equal(panel.status.textContent, "Offline");
+  conn.connected = true;
+  conn.dispatchEvent(new Event("ready"));
+  assert.equal(requests.length, 2);
+});
+
+test("a failure is not shown for ever", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { panel } = fixture(t);
+  panel.ha.callWS = async () => { throw new Error(); };
+  await panel.command("cook", "hake");
+  assert.equal(panel.status.textContent, "Try again");
+  panel.ha.callWS = async () => {};
+  await panel.command("home");
+  assert.equal(panel.status.textContent, "");
+  panel.failed(true);
+  t.mock.timers.tick(8000);
+  assert.equal(panel.status.textContent, "");
 });
 
 test("changing entry or connection ignores late data and releases late subscriptions", async t => {

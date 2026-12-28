@@ -23,7 +23,10 @@ class KitchenConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _pair(self, url: str, code: str) -> tuple[dict[str, Any], dict[str, str]]:
         """The server's answer to a code, and the form's errors."""
         try:
-            valid = URL(url).scheme in ("http", "https") and bool(URL(url).host)
+            address = URL(url)
+            # aiohttp refuses a login in the address next to our token
+            login = address.user or address.password
+            valid = address.scheme in ("http", "https") and bool(address.host) and not login
         except ValueError:
             valid = False
         if not valid:

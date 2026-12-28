@@ -27,7 +27,7 @@
     "error": {
       "cannot_connect": "No se pudo conectar con SuperMealPlanner en esa dirección.",
       "invalid_code": "El código es incorrecto, ya se usó o ha caducado. Pide otro al bot.",
-      "invalid_url": "Escribe una dirección que empiece por http:// o https://.",
+      "invalid_url": "Escribe una dirección que empiece por http:// o https://, sin usuario ni contraseña.",
       "too_many_codes": "Demasiados códigos incorrectos. Espera unos minutos y pide otro al bot."
     },
     "abort": {

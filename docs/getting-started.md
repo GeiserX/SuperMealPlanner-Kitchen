@@ -46,6 +46,10 @@ Timers need a device that supports Home Assistant's voice timers. The timer ring
 
 Say the wake word and "what's for dinner?". [Usage](usage.md) has every command.
 
+## After an update
+
+Restart Home Assistant, then reload the page on the kitchen screen. A page that stays open keeps the old panel.
+
 ## When something is wrong
 
 - **"SuperMealPlanner has to be paired again"**: the device was removed with `/devices` in the bot.

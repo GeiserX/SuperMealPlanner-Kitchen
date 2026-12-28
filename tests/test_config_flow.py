@@ -35,6 +35,7 @@ async def test_pair(hass: HomeAssistant, server: FakeServer) -> None:
         ("http://127.0.0.1:1", "418203", {"base": "cannot_connect"}),
         ("kitchen", "418203", {CONF_URL: "invalid_url"}),
         ("http://", "418203", {CONF_URL: "invalid_url"}),
+        ("http://alex:pw@127.0.0.1:1", "418203", {CONF_URL: "invalid_url"}),
     ],
 )
 async def test_errors_then_success(

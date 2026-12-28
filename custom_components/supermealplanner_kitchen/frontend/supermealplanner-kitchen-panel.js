@@ -206,6 +206,7 @@ class KitchenPanel extends HTMLElement {
     this.motion.removeEventListener("change", this.layout);
     clearInterval(this.timer);
     clearInterval(this.scrollTimer);
+    clearTimeout(this.errorTimer);
   }
 
   tick() {
@@ -227,10 +228,16 @@ class KitchenPanel extends HTMLElement {
     if (!sub) return;
     sub.conn.removeEventListener?.("disconnected", this.connectionChanged);
     sub.conn.removeEventListener?.("ready", this.connectionChanged);
-    sub.pending.then(unsubscribe => unsubscribe()).catch(() => {});
+    // A new connection counts its ids from one again, so an old id must not be unsubscribed there.
+    sub.pending?.then(unsubscribe => sub.lost || unsubscribe()).catch(() => {});
   }
 
-  connectionChanged = () => {
+  connectionChanged = event => {
+    if (event.type === "disconnected") this.subscription.lost = true;
+    else if (this.subscription.lost) {
+      this.stop();
+      this.sync();
+    }
     this.notice();
   };
 
@@ -256,10 +263,13 @@ class KitchenPanel extends HTMLElement {
       this.notice();
       return;
     }
-    // subscribeMessage restores the subscription itself when the same connection recovers.
-    const sub = this.subscription = { conn, entry };
+    const sub = this.subscription = { conn, entry, lost: conn.connected === false };
     conn.addEventListener?.("disconnected", this.connectionChanged);
     conn.addEventListener?.("ready", this.connectionChanged);
+    if (sub.lost) {
+      this.notice();
+      return; // "ready" subscribes
+    }
     const message = { type: domain + "/subscribe" };
     if (entry) message.entry_id = entry;
     sub.pending = conn.subscribeMessage(state => {
@@ -267,9 +277,10 @@ class KitchenPanel extends HTMLElement {
       this.state = state;
       this.error = false;
       this.render();
-    }, message);
+      // Home Assistant's own resubscription does not say when it is refused, as it is during a reload.
+    }, message, { resubscribe: false });
     sub.pending.catch(() => {
-      if (this.subscription !== sub) return;
+      if (this.subscription !== sub || sub.lost) return;
       this.retry = setTimeout(() => {
         this.stop();
         this.sync();
@@ -285,13 +296,19 @@ class KitchenPanel extends HTMLElement {
     const message = { type: domain + "/command", action };
     if (sub.entry) message.entry_id = sub.entry;
     if (recipe) message.recipe = recipe;
+    this.failed(false);
     try {
       await this.ha.callWS(message);
     } catch {
-      if (sub !== this.subscription) return;
-      this.error = true;
-      this.notice();
+      if (sub === this.subscription) this.failed(true);
     }
+  }
+
+  failed(error) {
+    clearTimeout(this.errorTimer);
+    this.error = error;
+    if (error) this.errorTimer = setTimeout(() => this.failed(false), 8000);
+    this.notice();
   }
 
   control(action, label, disabled = false) {

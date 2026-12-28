@@ -29,7 +29,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Add what lives as long as Home Assistant: the websocket commands and the panel's file."""
     websocket.async_register(hass)
     url = f"/{DOMAIN}/{PANEL_FILE.name}"
-    # The address changes with the file, so a browser never runs an old panel after an update
+    # The address changes with the file, so no browser loads an old panel from its cache after an
+    # update. A page that was open keeps the old one until it is loaded again.
     content = await hass.async_add_executor_job(PANEL_FILE.read_bytes)
     hass.data[MODULE_URL] = f"{url}?v={hashlib.sha256(content).hexdigest()[:12]}"
     await hass.http.async_register_static_paths([StaticPathConfig(url, str(PANEL_FILE))])
