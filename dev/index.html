@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen demo</title>
+<style>
+  html { background: #101614; color-scheme: dark; color: #eee; font: 16px system-ui; }
+  body { margin: 0; height: 100dvh; }
+  details { position: fixed; top: .3em; left: 50%; transform: translateX(-50%); background: #20312b; border-radius: .5em; }
+  details[open] { padding: 1em; }
+  summary, select, label { padding: .6em; cursor: pointer; display: block; font: inherit; }
+  select { width: 100%; }
+  body:has(.clean) details { display: none; }
+</style>
+<supermealplanner-kitchen-panel></supermealplanner-kitchen-panel>
+<details>
+  <summary>Demo</summary>
+  <select id="view" aria-label="View">
+    <option value="idle">Menu</option>
+    <option value="cook">Cooking</option>
+    <option value="thinking">Thinking</option>
+    <option value="done">Answer</option>
+    <option value="failed">Failed answer</option>
+    <option value="loading">Waiting for data</option>
+    <option value="empty">Empty day</option>
+  </select>
+  <label><input type="checkbox" id="spanish"> Español</label>
+  <label><input type="checkbox" id="stress"> Long text and lists</label>
+  <label><input type="checkbox" id="offline"> Offline</label>
+</details>
+<script src="../custom_components/supermealplanner_kitchen/frontend/supermealplanner-kitchen-panel.js"></script>
+<script src="demo.js"></script>
+</html>
