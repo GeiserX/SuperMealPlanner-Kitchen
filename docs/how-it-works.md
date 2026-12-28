@@ -50,7 +50,8 @@ after each change. Without `entry_id` it uses the only loaded entry.
             {"person": "alex", "name": "Alex", "kcal": 520, "lines": ["Hake 180 g", "Potato 200 g"]}
           ]
         }
-      ]
+      ],
+      "say": "Baked hake"
     },
     "tasks": [{"at": "20:00", "kind": "thaw", "text": "Take the chicken out of the freezer"}]
   },
@@ -70,6 +71,8 @@ after each change. Without `entry_id` it uses the only loaded entry.
   but this version never sends that: Home Assistant loads the entry only after the first read.
 - `today.meal` is the meal of the moment, or the next one. Meals with the same hours are one: the side salad
   is with the lunch. A meal that nobody eats at home is left out.
+- `today.meal.say` is the name of a dish that "cook ..." opens for sure, or `null`. The panel suggests it when the
+  meal has several dishes.
 - `cook` stays set while an `answer` covers it.
 - `answer.state` is `thinking`, `done` or `failed`.
 - `online: false` keeps the last data on screen with a small notice. After midnight without the server,

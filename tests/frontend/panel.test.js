@@ -15,6 +15,16 @@ global.matchMedia = () => new EventTarget();
 global.ResizeObserver = class { observe() {} disconnect() {} };
 require("../../custom_components/supermealplanner_kitchen/frontend/supermealplanner-kitchen-panel.js");
 
+// Calls its listeners as home-assistant-js-websocket does: with the connection, not an event.
+function connection() {
+  const listeners = { ready: new Set(), disconnected: new Set() };
+  return {
+    addEventListener: (name, listener) => listeners[name].add(listener),
+    removeEventListener: (name, listener) => listeners[name].delete(listener),
+    fire(name) { [...listeners[name]].forEach(listener => listener(this)); },
+  };
+}
+
 function fixture(t, entry) {
   const panel = new Panel();
   panel.render = () => {
@@ -27,7 +37,7 @@ function fixture(t, entry) {
   panel.connectedCallback();
   t.after(() => panel.disconnectedCallback());
   const requests = [];
-  const conn = Object.assign(new EventTarget(), {
+  const conn = Object.assign(connection(), {
     connected: true,
     subscribeMessage(send, message, options) {
       assert.deepEqual(options, { resubscribe: false });
@@ -70,12 +80,12 @@ test("reconnect on the same connection keeps the data and retries a refused subs
   const data = { view: "cook", online: true };
   requests[0].send(data);
   conn.connected = false;
-  conn.dispatchEvent(new Event("disconnected"));
+  conn.fire("disconnected");
   assert.equal(panel.status.textContent, "Offline");
   assert.equal(panel.state, data);
   requests[0].resolve(() => assert.fail("an id of the old connection"));
   conn.connected = true;
-  conn.dispatchEvent(new Event("ready"));
+  conn.fire("ready");
   await Promise.resolve();
   assert.equal(requests.length, 2);
   requests[1].reject(new Error("not_found")); // the entry is still loading
@@ -90,12 +100,12 @@ test("reconnect on the same connection keeps the data and retries a refused subs
 
 test("a page opened without a connection subscribes once it is there", t => {
   const { panel, requests } = fixture(t);
-  const conn = Object.assign(new EventTarget(), { connected: false, subscribeMessage: panel.ha.connection.subscribeMessage });
+  const conn = Object.assign(connection(), { connected: false, subscribeMessage: panel.ha.connection.subscribeMessage });
   panel.hass = { connection: conn };
   assert.equal(requests.length, 1);
   assert.equal(panel.status.textContent, "Offline");
   conn.connected = true;
-  conn.dispatchEvent(new Event("ready"));
+  conn.fire("ready");
   assert.equal(requests.length, 2);
 });
 
@@ -158,6 +168,8 @@ test("the hint is a sentence that opens a recipe", () => {
   const hake = { recipe: "hake", name: "Baked hake" };
   assert.equal(Panel.suggest(words, { name: "Dinner", dishes: [hake] }), "cook Dinner");
   assert.equal(Panel.suggest(words, { name: "Dinner", dishes: [hake, hake] }), "cook Dinner");
-  assert.equal(Panel.suggest(words, { name: "Dinner", dishes: [hake, { recipe: "soup", name: "Soup" }] }), "cook Baked hake");
+  const two = [hake, { recipe: "soup", name: "Soup" }];
+  assert.equal(Panel.suggest(words, { name: "Dinner", dishes: two, say: "Soup" }), "cook Soup");
+  assert.equal(Panel.suggest(words, { name: "Dinner", dishes: two, say: null }), "ask");
   assert.equal(Panel.suggest(words, null), "ask");
 });

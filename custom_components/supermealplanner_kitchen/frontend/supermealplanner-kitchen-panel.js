@@ -165,10 +165,10 @@ function fit(node, baseSize) {
 }
 
 class KitchenPanel extends HTMLElement {
-  // What to say now. "Cook lunch" opens nothing when lunch has two dishes, so name one.
+  // What to say now. "Cook lunch" opens nothing when lunch has two dishes, so name the one that opens.
   static suggest(w, meal) {
     const recipes = new Set((meal?.dishes || []).map(dish => dish.recipe));
-    if (recipes.size > 1) return w.dish(meal.dishes[0].name);
+    if (recipes.size > 1) return meal.say ? w.dish(meal.say) : w.ask;
     return recipes.size && meal.name ? w.start(meal) : w.ask;
   }
 
@@ -232,8 +232,9 @@ class KitchenPanel extends HTMLElement {
     sub.pending?.then(unsubscribe => sub.lost || unsubscribe()).catch(() => {});
   }
 
-  connectionChanged = event => {
-    if (event.type === "disconnected") this.subscription.lost = true;
+  // Home Assistant calls this with the connection itself, not with an event.
+  connectionChanged = conn => {
+    if (conn.connected === false) this.subscription.lost = true;
     else if (this.subscription.lost) {
       this.stop();
       this.sync();

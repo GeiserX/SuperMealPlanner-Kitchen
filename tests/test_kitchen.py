@@ -42,6 +42,7 @@ async def test_state(kitchen: Any, entry: MockConfigEntry) -> None:
                 "name": "Dinner",
                 "from": "19:00",
                 "until": "24:00",
+                "say": "Baked hake",
                 "dishes": [
                     {
                         "recipe": rid,
@@ -212,6 +213,30 @@ async def test_unload_and_reload(
     assert await hass.config_entries.async_setup(entry.entry_id)
     assert hass.data[DATA_PANELS][PANEL_PATH] is panel
     assert entry.runtime_data is not kitchen
+
+
+async def test_the_dish_to_suggest_is_one_that_opens(
+    entry: MockConfigEntry, server: FakeServer, kitchen: Any
+) -> None:
+    assert kitchen.state["today"]["meal"]["say"] == "Baked hake"
+    server.meals[-1]["dishes"][0]["recipe"]["name"] = "Salad"  # "cook salad" is lunch's salad
+    await kitchen.async_refresh()
+    assert kitchen.state["today"]["meal"]["say"] == "Tomato soup"
+    server.meals[-1]["dishes"][0]["recipe"]["name"] = "Tomato soup"
+    await kitchen.async_refresh()
+    assert kitchen.state["today"]["meal"]["say"] is None
+
+
+async def test_the_panel_goes_with_a_disabled_entry_that_never_loaded(
+    hass: HomeAssistant, server: FakeServer
+) -> None:
+    server.down = True
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_URL: server.url, CONF_TOKEN: "x"})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert PANEL_PATH in hass.data[DATA_PANELS]
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+    assert PANEL_PATH not in hass.data[DATA_PANELS]
 
 
 async def test_the_panel_goes_with_a_disabled_or_removed_entry(

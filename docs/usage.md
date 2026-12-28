@@ -58,4 +58,5 @@ Ask anything else: "Can I use cod instead?", "Next week, can we have fish?", "¿
   With a recipe open, "next", "back", "repeat", "step 3" and "ingredients" still work. Every other sentence goes to
   the chef until you answer, also "go on" and "continue", which can mean yes. After about a minute, all commands
   work again.
-- After two minutes without an answer it stops waiting. The answer is then in the household's chat.
+- After two minutes without an answer it stops waiting. The answer then comes in Telegram, in the chat where the bot
+  answers your spoken questions.

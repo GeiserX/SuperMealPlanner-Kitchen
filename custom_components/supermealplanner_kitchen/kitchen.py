@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -19,7 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .client import ApiError, Client, Slow
 from .const import DOMAIN, signal_state
-from .speech import MEALS, lang, say
+from .speech import MEALS, find_dishes, lang, meal_word, say
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -61,6 +61,11 @@ class Menu:
     away: frozenset[str]  # meals on the menu that nobody eats at home
     dishes: dict[str, str]  # every dish of the day, eaten at home or not: id and name
     tasks: tuple[dict[str, Any], ...]
+
+    def meal(self, word: str) -> Meal | None:
+        """The meal with this id."""
+        meal = next((m for m in self.meals if word in m.ids), None)
+        return replace(meal, ids=("side",), dishes=self.side) if meal and word == "side" else meal
 
 
 @dataclass(frozen=True)
@@ -229,14 +234,24 @@ class Kitchen(DataUpdateCoordinator[Menu]):
         """The meal of the moment, or else the next one."""
         return next(iter(self.meals_left), None)
 
+    def find(self, said: str, language: str) -> list[str]:
+        """The recipes that "cook ..." may mean: a whole meal of today or the name of a dish."""
+        if not self.fresh:
+            return []
+        word = meal_word(said, language)
+        if word and (meal := self.data.meal(word)):
+            return list(dict.fromkeys(dish["recipe"] for dish in meal.dishes))
+        return find_dishes(said, self.data.dishes)
+
     @property
     def state(self) -> dict[str, Any]:
         """The state as docs/how-it-works.md writes it."""
         meal = self.meal
+        language = self.data.language
         return {
             "v": 1,
             "entry_id": self.config_entry.entry_id,
-            "language": self.data.language,
+            "language": language,
             "online": self.last_update_success and not self._closed,
             "view": "answer" if self.answer else "cook" if self.recipe else "idle",
             "today": {
@@ -244,10 +259,18 @@ class Kitchen(DataUpdateCoordinator[Menu]):
                 "meal": meal
                 and {
                     "id": meal.ids[0],
-                    "name": MEALS[self.data.language].get(meal.ids[0], meal.ids[0]),
+                    "name": MEALS[language].get(meal.ids[0], meal.ids[0]),
                     "from": meal.starts,
                     "until": meal.ends,
                     "dishes": list(meal.dishes),
+                    "say": next(
+                        (
+                            dish["name"]
+                            for dish in meal.dishes
+                            if self.find(dish["name"], language) == [dish["recipe"]]
+                        ),
+                        None,
+                    ),
                 },
                 "tasks": list(self.data.tasks) if self.fresh else [],
             },

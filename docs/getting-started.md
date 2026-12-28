@@ -21,8 +21,9 @@ You need:
 2. In Home Assistant, open **Settings > Devices & services > Add integration** and choose **SuperMealPlanner Kitchen**.
 3. Enter the server's address as Home Assistant reaches it, for example `http://supermealplanner:8080`, and the six digits.
 
-The kitchen asks the chef as the person who sent `/pair`. The questions and answers appear in the
-household's chat, as with any spoken question to the bot.
+The kitchen asks the chef as the person who sent `/pair`. The questions and answers appear in Telegram,
+as with any spoken question to the bot: in the household's group, or in that person's private chat when there is no
+group or `bot.voice_to_group` is off.
 
 ## 3. Set up the voice assistant
 

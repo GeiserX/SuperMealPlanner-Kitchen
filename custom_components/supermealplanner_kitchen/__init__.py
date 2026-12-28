@@ -7,10 +7,17 @@ from pathlib import Path
 
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryChange,
+    ConfigEntryState,
+)
 from homeassistant.const import CONF_TOKEN, CONF_URL, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util.hass_dict import HassKey
 
@@ -34,6 +41,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     content = await hass.async_add_executor_job(PANEL_FILE.read_bytes)
     hass.data[MODULE_URL] = f"{url}?v={hashlib.sha256(content).hexdigest()[:12]}"
     await hass.http.async_register_static_paths([StaticPathConfig(url, str(PANEL_FILE))])
+
+    @callback
+    def changed(_change: ConfigEntryChange, entry: ConfigEntry) -> None:
+        """Take the panel away from a disabled entry, also from one that never loaded."""
+        if (
+            entry.domain == DOMAIN
+            and entry.disabled_by
+            and entry.state is ConfigEntryState.NOT_LOADED
+        ):
+            frontend.async_remove_panel(hass, PANEL_PATH, warn_if_unknown=False)
+
+    async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed)
     return True
 
 
@@ -61,11 +80,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: KitchenConfigEntry) -> b
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: KitchenConfigEntry) -> bool:
-    """Take the agent away, and the panel too when the entry is being disabled."""
-    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if unloaded and entry.disabled_by:
-        frontend.async_remove_panel(hass, PANEL_PATH)
-    return unloaded
+    """Take the agent away. The panel stays: it may be a reload."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: KitchenConfigEntry) -> None:

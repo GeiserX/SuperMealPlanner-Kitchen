@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 from collections.abc import AsyncGenerator
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from homeassistant.components import conversation
@@ -16,14 +15,12 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .kitchen import Answer, Kitchen, KitchenConfigEntry, KitchenError, Meal
+from .kitchen import Answer, Kitchen, KitchenConfigEntry, KitchenError
 from .speech import (
     MEALS,
     Command,
-    find_dishes,
     lang,
     listed,
-    meal_word,
     moves,
     say,
     understand,
@@ -206,13 +203,8 @@ class KitchenAgent(conversation.ConversationEntity):
     async def _cook(self, said: str, language: str) -> str | None:
         """Open the dish of today that was named. None when it is not one: the chef may know."""
         kitchen = self.kitchen
-        dishes = kitchen.data.dishes if kitchen.fresh else {}
-        word = meal_word(said, language)
-        meal = self._meal(word) if word else None
-        if meal:
-            found = list(dict.fromkeys(d["recipe"] for d in meal.dishes))
-        else:
-            found = find_dishes(said, dishes)
+        dishes = kitchen.data.dishes
+        found = kitchen.find(said, language)
         if not found:
             return None
         if len(found) > 1:
@@ -225,12 +217,6 @@ class KitchenAgent(conversation.ConversationEntity):
             return f"{name}. {say(language, 'no_steps')}"
         return f"{name}. {self._step(language)}"
 
-    def _meal(self, word: str) -> Meal | None:
-        meal = next((m for m in self.kitchen.data.meals if word in m.ids), None)
-        if meal and word == "side":
-            return replace(meal, ids=("side",), dishes=self.kitchen.data.side)
-        return meal
-
     def _menu(self, command: Command, language: str) -> str:
         """What is for a meal, or for every meal still to come."""
         kitchen = self.kitchen
@@ -240,7 +226,7 @@ class KitchenAgent(conversation.ConversationEntity):
             meals = kitchen.meals_left
             if not meals:
                 return say(language, "no_more_meals")
-        elif meal := self._meal(command.meal):
+        elif meal := kitchen.data.meal(command.meal):
             meals = [meal]
         else:
             return say(language, "nobody" if command.meal in kitchen.data.away else "no_meal")

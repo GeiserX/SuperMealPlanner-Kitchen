@@ -170,16 +170,18 @@ MEAL_WORDS = {
 }
 POLITE = {
     "en": (
-        r"(?:ok|okay|please|hey|and|now|um|uh|er|so|well|alright|all right|sorry|(?:im )?done"
-        r"|(?:can|could) you)",
+        r"(?:ok|okay|please|hey|and|now|um|uh|er|so|well|alright|all right|sorry)",
         r"(?:please|now|thanks|thank you)",
     ),
     "es": (
-        r"(?:vale|ok|por favor|oye|y|ahora|eh|bueno|pues|venga|a ver|listo|ya esta|perdona"
-        r"|puedes|podrias)",
+        r"(?:vale|ok|por favor|oye|y|ahora|eh|bueno|pues|venga|a ver|perdona)",
         r"(?:por favor|ahora|gracias)",
     ),
 }
+# "Can you repeat that?" is a command. "Can you make the stew without salt?" is for the chef.
+ASKING = {"en": r"(?:can|could) you ", "es": r"(?:me )?(?:puedes|podrias) "}
+# "Done, next" is "next". "Is breakfast done?" is not "breakfast".
+FINISHED = {"en": r"(?:im )?done ", "es": r"(?:ya esta|listo|hecho) "}
 _COMMANDS = {
     "en": {
         "next": [
@@ -333,6 +335,22 @@ def _bare(text: str, language: str) -> str:
 def understand(text: str, language: str) -> Command | None:
     """The kitchen command a whole sentence is, or None. `cook` still needs a dish of today."""
     said = _bare(normal(text), language)
+    if command := _command(said, language):
+        return command
+    command = _command(_after(ASKING, said, language), language)
+    if command and command.action != "cook":
+        return command
+    command = _command(_after(FINISHED, said, language), language)
+    return command if command and command.action == "next" else None
+
+
+def _after(start: dict[str, str], said: str, language: str) -> str:
+    """The rest of a sentence that starts so, or nothing."""
+    match = re.match(start[language], said)
+    return _bare(said[match.end() :], language) if match else ""
+
+
+def _command(said: str, language: str) -> Command | None:
     for action, pattern in _COMPILED[language]:
         if (match := pattern.fullmatch(said)) is None:
             continue
@@ -374,7 +392,8 @@ def moves(text: str, language: str) -> bool:
     command = understand(text, language)
     if command is None or command.action not in MOVES:
         return False
-    return not {normal(text), _bare(normal(text), language)} & AGREES[language]
+    said = _bare(normal(text), language)
+    return not {normal(text), said, _after(ASKING, said, language)} & AGREES[language]
 
 
 SMALL_WORDS = set(
@@ -399,19 +418,20 @@ def _alike(a: str, b: str) -> bool:
 
 
 def _matches(said: list[str], name: list[str]) -> bool:
-    """Every word said is a different word of the name, or the whole name was misheard a little."""
+    """Every word said is a different word of the name. One word more is another wish: "no salt"."""
     left = list(name)
-    for word in said:
-        hit = next((x for x in left if x == word), None) or next(
-            (x for x in left if _alike(x, word)), None
+    words = iter(range(len(said)))
+    for i in words:
+        hit = next((x for x in left if x == said[i]), None) or next(
+            (x for x in left if _alike(x, said[i])), None
         )
+        if hit is None and i + 1 < len(said):  # "beet root" for "beetroot"
+            hit = next((x for x in left if _alike(x, said[i] + said[i + 1])), None)
+            next(words)
         if hit is None:
-            break
+            return False
         left.remove(hit)
-    else:
-        return True
-    # "beet root" for "beetroot": compare without the spaces
-    return SequenceMatcher(None, "".join(said), "".join(name)).ratio() >= 0.85
+    return True
 
 
 def find_dishes(said: str, dishes: dict[str, str]) -> list[str]:
