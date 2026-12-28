@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 from collections.abc import AsyncGenerator
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from homeassistant.components import conversation
@@ -87,6 +88,8 @@ class KitchenAgent(conversation.ConversationEntity):
     ) -> conversation.ConversationResult:
         """Try the chef's open question, the kitchen commands, the timers and then the chef."""
         language = lang(user_input.language)
+        if not user_input.text.strip(" /"):
+            return self._done(user_input, chat_log, "")  # the microphone heard nothing
         asked = self._question_open(chat_log.conversation_id)
         if not asked or (self.kitchen.recipe and moves(user_input.text, language)):
             if said := await self._command(user_input.text, language):
@@ -204,10 +207,12 @@ class KitchenAgent(conversation.ConversationEntity):
         """Open the dish of today that was named. None when it is not one: the chef may know."""
         kitchen = self.kitchen
         dishes = kitchen.data.dishes if kitchen.fresh else {}
-        if (word := meal_word(said, language)) and (meal := self._meal(word)):
+        word = meal_word(said, language)
+        meal = self._meal(word) if word else None
+        # "salad" is a meal and also a word in the names of dishes
+        found = find_dishes(said, dishes) if meal is None or word == "side" else []
+        if meal and not found:
             found = list(dict.fromkeys(d["recipe"] for d in meal.dishes))
-        else:
-            found = find_dishes(said, dishes)
         if not found:
             return None
         if len(found) > 1:
@@ -221,7 +226,10 @@ class KitchenAgent(conversation.ConversationEntity):
         return f"{name}. {self._step(language)}"
 
     def _meal(self, word: str) -> Meal | None:
-        return next((m for m in self.kitchen.data.meals if word in m.ids), None)
+        meal = next((m for m in self.kitchen.data.meals if word in m.ids), None)
+        if meal and word == "side":
+            return replace(meal, ids=("side",), dishes=self.kitchen.data.side)
+        return meal
 
     def _menu(self, command: Command, language: str) -> str:
         """What is for a meal, or for every meal still to come."""

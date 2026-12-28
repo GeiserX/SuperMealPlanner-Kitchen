@@ -113,6 +113,23 @@ async def test_two_dishes_match(voice: Voice, kitchen: Any, server: FakeServer) 
     assert server.asked == []
 
 
+async def test_the_salad_is_not_the_whole_lunch(
+    voice: Voice, kitchen: Any, server: FakeServer
+) -> None:
+    assert await voice.say("What's for salad?") == "Salad: Green salad."
+    assert (await voice.say("cook the salad")).startswith("Green salad.")
+    assert kitchen.state["cook"]["name"] == "Green salad"
+    assert server.asked == []
+
+
+@pytest.mark.parametrize("said", ["", "  ", "/"])
+async def test_nothing_heard(voice: Voice, kitchen: Any, server: FakeServer, said: str) -> None:
+    await kitchen.async_command("cook", recipe="hake-bake")
+    assert await voice.say(said) == ""
+    assert kitchen.state["view"] == "cook"
+    assert server.asked == []
+
+
 async def test_a_dish_of_another_day_goes_to_the_chef(voice: Voice, server: FakeServer) -> None:
     await voice.say("cook something with fish")
     assert server.asked == ["cook something with fish"]

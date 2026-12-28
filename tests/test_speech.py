@@ -13,32 +13,48 @@ from custom_components.supermealplanner_kitchen.speech import (
 
 SAID = {
     "en": {
-        "next": ["Next.", "next step", "Go to the next step, please", "OK, next", "continue"],
-        "previous": ["Previous step", "go to the previous step"],
-        "back": ["Back", "Go back."],
-        "repeat": ["Repeat", "Repeat that, please.", "Say that again", "What step am I on?"],
-        "ingredients": ["Ingredients", "What are the ingredients?", "What do I need?"],
-        "menu": ["What's for dinner?", "What is for lunch today?", "What are we eating tonight?",
+        "next": ["What's the next step?", "show me the next step", "move on", "um next", "alright next", "I'm done, next step",
+                 "Next.", "next step", "Go to the next step, please", "OK, next", "continue"],
+        "previous": ["What was the previous step?",
+                 "Previous step", "go to the previous step"],
+        "back": ["one step back",
+                 "Back", "Go back."],
+        "repeat": ["Can you repeat that?", "Sorry, what was that?", "say again", "What was that again?",
+                 "Repeat", "Repeat that, please.", "Say that again", "What step am I on?"],
+        "ingredients": ["Can you read the ingredients?", "What's in this recipe?",
+                 "Ingredients", "What are the ingredients?", "What do I need?"],
+        "menu": ["What's for salad?",
+                 "What's for dinner?", "What is for lunch today?", "What are we eating tonight?",
                  "What's on the menu today?", "Today's menu", "What do we eat today?"],
-        "tasks": ["Tasks", "What are today's tasks?", "What do I have to do today?"],
+        "tasks": ["Do I have any tasks today?", "any tasks today",
+                 "Tasks", "What are today's tasks?", "What do I have to do today?"],
         "home": ["Home", "Go home", "Close the recipe"],
         "dismiss": ["Stop", "Never mind", "Thanks"],
         "cook": ["Cook the baked hake", "Let's make lentil stew", "Open the recipe for hake"],
-        "step": ["Step 3", "Go to step three.", "third step", "step number 12"],
+        "step": ["show me step 2", "go to the 2nd step", "1st step", "step free",
+                 "Step 3", "Go to step three.", "third step", "step number 12"],
     },
     "es": {
-        "next": ["Siguiente", "¡Siguiente paso!", "Pasa al siguiente paso, por favor", "Continúa"],
-        "previous": ["Anterior", "Paso anterior", "Vuelve al paso anterior"],
-        "back": ["Atrás", "Vuelve atrás"],
-        "repeat": ["Repite", "Repítelo", "Otra vez", "¿En qué paso estoy?"],
-        "ingredients": ["Ingredientes", "Dime los ingredientes", "¿Qué necesito?"],
-        "menu": ["¿Qué hay para cenar?", "¿Qué hay hoy de comida?", "¿Qué cenamos hoy?",
+        "next": ["¿Cuál es el siguiente paso?", "¿Qué paso sigue?", "eh siguiente", "Bueno, siguiente paso", "A ver, siguiente", "Ya está, siguiente",
+                 "Siguiente", "¡Siguiente paso!", "Pasa al siguiente paso, por favor", "Continúa"],
+        "previous": ["¿Cuál era el paso anterior?",
+                 "Anterior", "Paso anterior", "Vuelve al paso anterior"],
+        "back": ["Vuelve un paso atrás", "volver un paso",
+                 "Atrás", "Vuelve atrás"],
+        "repeat": ["¿Puedes repetir eso?", "¿Me lo repites?", "¿Cómo?",
+                 "Repite", "Repítelo", "Otra vez", "¿En qué paso estoy?"],
+        "ingredients": ["¿Qué lleva esto?",
+                 "Ingredientes", "Dime los ingredientes", "¿Qué necesito?"],
+        "menu": ["¿Qué tenemos para comer?", "¿Qué hay de ensalada?", "¿Cuál es la ensalada?",
+                 "¿Qué hay para cenar?", "¿Qué hay hoy de comida?", "¿Qué cenamos hoy?",
                  "Menú de hoy", "¿Qué comemos hoy?", "¿Cuál es la cena?"],
-        "tasks": ["Tareas de hoy", "¿Qué tareas hay hoy?", "¿Qué tengo que hacer hoy?"],
+        "tasks": ["¿Hay tareas hoy?", "¿Tengo alguna tarea hoy?",
+                 "Tareas de hoy", "¿Qué tareas hay hoy?", "¿Qué tengo que hacer hoy?"],
         "home": ["Inicio", "Vuelve al inicio", "Cierra la receta"],
         "dismiss": ["Para", "Cancela", "Gracias"],
         "cook": ["Cocina la merluza", "Vamos a hacer lentejas", "Abre la receta de merluza"],
-        "step": ["Paso 3", "Ve al paso tres", "Tercer paso", "paso número 12"],
+        "step": ["Muéstrame el paso 2", "léeme el paso 2", "paso 1º", "tercero paso",
+                 "Paso 3", "Ve al paso tres", "Tercer paso", "paso número 12"],
     },
 }  # fmt: skip
 
@@ -66,6 +82,12 @@ def test_commands(language: str, action: str, said: str) -> None:
         ("en", "Can I use cod instead?"),
         ("en", "Step back and think about the menu"),
         ("en", "first of all step outside"),
+        ("en", "Can you use cod instead?"),
+        ("en", "So what about dessert?"),
+        ("en", "Is there any fish left?"),
+        ("es", "¿Puedes cambiar la cena?"),
+        ("es", "Bueno, no"),
+        ("es", "¿Cómo hago el arroz?"),
         ("es", "La semana siguiente, ¿podemos comer pescado?"),
         ("es", "Siguiente semana pescado"),
         ("es", "No"),
@@ -139,6 +161,10 @@ DISHES = {
 )
 def test_dishes(said: str, found: list[str]) -> None:
     assert find_dishes(said, DISHES) == found
+
+
+def test_cook_a_dish_and_the_word_recipe() -> None:
+    assert understand("Cook the baked hake recipe", "en").dish == "the baked hake"
 
 
 def test_meal_word() -> None:

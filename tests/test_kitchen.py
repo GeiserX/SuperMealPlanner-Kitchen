@@ -109,6 +109,10 @@ async def test_meals_nobody_eats_at_home(
     server.meals[-1] = meal("dinner", "hake-bake", away={"alex": "packed", "sam": "packed"})
     await kitchen.async_refresh()
     assert kitchen.state["today"]["meal"] is None
+    # the same, and guests eat it at this table
+    server.meals[-1]["dishes"][0]["total"]["factor"] = 3.0
+    await kitchen.async_refresh()
+    assert kitchen.state["today"]["meal"]["id"] == "dinner"
     # one of the two is at home
     server.meals[-1] = meal("dinner", "hake-bake", away={"alex": "out"})
     await kitchen.async_refresh()

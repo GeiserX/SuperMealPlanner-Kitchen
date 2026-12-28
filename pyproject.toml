@@ -13,6 +13,9 @@ ignore = ["D105", "D401", "RUF001", "SIM905"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["ASYNC110", "D"]
+# one sentence pattern, or one list of sentences, reads better whole
+"**/speech.py" = ["E501"]
+"tests/test_speech.py" = ["ASYNC110", "D", "E501"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"

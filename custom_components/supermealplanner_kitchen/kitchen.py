@@ -57,6 +57,7 @@ class Menu:
     zone: ZoneInfo
     language: str
     meals: tuple[Meal, ...]
+    side: tuple[dict[str, Any], ...]  # the salad alone, which shares lunch's hours
     away: frozenset[str]  # meals on the menu that nobody eats at home
     dishes: dict[str, str]  # every dish of the day, eaten at home or not: id and name
     tasks: tuple[dict[str, Any], ...]
@@ -70,6 +71,12 @@ class Answer:
     text: str
 
 
+def _for_guests(dish: dict[str, Any]) -> bool:
+    """Whether more is cooked than the household's plates: guests have no plate by name."""
+    plates = sum(plate["factor"] for plate in dish["plates"])
+    return dish["total"]["factor"] > plates + 0.01
+
+
 def read_menu(
     date: str, zone: ZoneInfo, language: str, day: dict[str, Any], tasks: dict[str, Any]
 ) -> Menu:
@@ -77,17 +84,19 @@ def read_menu(
     slots: dict[tuple[str, str], tuple[list[str], list[dict[str, Any]]]] = {}
     away = set()
     names: dict[str, str] = {}
+    side: tuple[dict[str, Any], ...] = ()
     for meal in day["meals"]:
         for dish in meal["dishes"]:
             names[dish["recipe"]["id"]] = dish["recipe"]["name"]
         eating = {p["person"] for dish in meal["dishes"] for p in dish["plates"]}
         # `nobody` is everyone out and no guests; a packed portion has a plate but is not eaten here
-        if meal.get("nobody") or (eating and eating <= set(meal.get("away", {}))):
+        packed = eating and eating <= set(meal.get("away", {}))
+        if meal.get("nobody") or (packed and not any(map(_for_guests, meal["dishes"]))):
             away.add(meal["meal"])
             continue
         ids, dishes = slots.setdefault((meal["hours"]["from"], meal["hours"]["until"]), ([], []))
         ids.append(meal["meal"])
-        dishes += [
+        here = [
             {
                 "recipe": dish["recipe"]["id"],
                 "name": dish["recipe"]["name"],
@@ -98,6 +107,9 @@ def read_menu(
             }
             for dish in meal["dishes"]
         ]
+        dishes += here
+        if meal["meal"] == "side":
+            side = tuple(here)
     return Menu(
         date=date,
         zone=zone,
@@ -106,6 +118,7 @@ def read_menu(
             Meal(tuple(ids), starts, ends, tuple(dishes))
             for (starts, ends), (ids, dishes) in sorted(slots.items())
         ),
+        side=side,
         away=frozenset(away),
         dishes=names,
         tasks=tuple(

@@ -72,7 +72,7 @@ def meal(name: str, *rids: str, away: dict[str, str] | None = None, nobody: bool
                 "plates": [
                     {"person": p, "name": p.title(), **plate(rid, f"{rid} 200 g")} for p in eating
                 ],
-                "total": plate(rid, f"{rid} 400 g"),
+                "total": {**plate(rid, f"{rid} 400 g"), "factor": float(len(eating))},
             }
             for rid in rids
         ],

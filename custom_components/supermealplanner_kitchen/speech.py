@@ -129,7 +129,10 @@ ORDINALS = {
     "es": "primer segundo tercer cuarto quinto sexto septimo octavo noveno decimo",
 }
 # "step to" and "step for" are what speech to text often writes for 2 and 4
-SLIPS = {"en": {"to": 2, "too": 2, "for": 4, "won": 1}, "es": {"un": 1, "una": 1}}
+SLIPS = {
+    "en": {"to": 2, "too": 2, "for": 4, "won": 1, "free": 3, "ate": 8},
+    "es": {"un": 1, "una": 1},
+}
 _NUMBER = {
     code: {word: n for n, word in enumerate(words.split())} | SLIPS[code]
     for code, words in NUMBERS.items()
@@ -137,6 +140,7 @@ _NUMBER = {
 _ORDINAL = {
     code: {word: n for n, word in enumerate(words.split(), 1)} for code, words in ORDINALS.items()
 }
+_ORDINAL["es"] |= {"primero": 1, "tercero": 3}
 MEAL_WORDS = {
     "en": {
         "breakfast": "breakfast",
@@ -161,39 +165,55 @@ MEAL_WORDS = {
         "cena": "dinner",
         "cenar": "dinner",
         "cenamos": "dinner",
+        "ensalada": "side",
     },
 }
 POLITE = {
-    "en": (r"(?:ok|okay|please|hey|and|now)", r"(?:please|now|thanks|thank you)"),
-    "es": (r"(?:vale|ok|por favor|oye|y|ahora)", r"(?:por favor|ahora|gracias)"),
+    "en": (
+        r"(?:ok|okay|please|hey|and|now|um|uh|er|so|well|alright|all right|sorry|(?:im )?done"
+        r"|(?:can|could) you)",
+        r"(?:please|now|thanks|thank you)",
+    ),
+    "es": (
+        r"(?:vale|ok|por favor|oye|y|ahora|eh|bueno|pues|venga|a ver|listo|ya esta|perdona"
+        r"|puedes|podrias)",
+        r"(?:por favor|ahora|gracias)",
+    ),
 }
 _COMMANDS = {
     "en": {
         "next": [
-            r"(?:go to |show |read )?(?:the )?next(?: step| one)?",
-            r"go on|continue|carry on|forward|go forward|whats next|what is next|what next",
+            r"(?:go to |(?:show|read|tell) (?:me )?|(?:whats|what is) )?(?:the )?next(?: step| one)?",
+            r"go on|continue|carry on|move on|keep going|forward|go forward|whats next|what is next|what next",
         ],
-        "previous": [r"(?:go (?:back )?to |show |read )?(?:the )?previous(?: step| one)?"],
-        "back": [r"(?:go |step )?back(?: one step| a step)?"],
+        "previous": [
+            r"(?:go (?:back )?to |(?:show|read|tell) (?:me )?|(?:whats|what is|what was) )?"
+            r"(?:the )?previous(?: step| one)?"
+        ],
+        "back": [r"(?:go |step )?back(?: one step| a step)?|one step back"],
         "repeat": [
             r"(?:repeat|read)(?: that| it| the step| this step)?(?: again)?",
-            r"(?:say|read) (?:that|it) again|again|what (?:was|is) (?:that|the step)",
+            r"(?:say|read) (?:(?:that|it) )?again|again|pardon|come again",
+            r"what (?:was|is) (?:that|it|the step)(?: again)?",
             r"(?:what|which) step (?:am i|are we) on|current step",
         ],
         "step": [
-            r"(?:(?:go|jump|skip|back|go back) to |show |read )?(?:the )?"
+            r"(?:(?:go|jump|skip|back|go back) to |(?:show|read|tell) (?:me )?)?(?:the )?"
             r"step (?:number )?(?P<n>\w+)",
-            r"(?:(?:go|jump|skip|back|go back) to |show |read )?(?:the )?(?P<nth>\w+) step",
+            r"(?:(?:go|jump|skip|back|go back) to |(?:show|read|tell) (?:me )?)?(?:the )?"
+            r"(?P<nth>\w+) step",
         ],
         "ingredients": [
             r"(?:(?:show|show me|read|read me|tell me|list|whats|what are|what is) )?"
             r"(?:the )?(?:list of )?ingredients(?: again)?",
             r"what (?:ingredients )?(?:do i|do we) need|what ingredients are there",
+            r"(?:whats|what is) in (?:it|this|(?:this|the) recipe)",
         ],
         "tasks": [
             r"(?:(?:show|show me|read|read me|tell me|whats|what are) )?"
             r"(?:(?:the|my|our|todays) )?(?:tasks|chores|to do list)(?: for)?(?: today)?",
             r"what (?:do i|do we) have to do(?: today)?",
+            r"(?:(?:do i|do we) have |are there )?any (?:tasks|chores)(?: for)?(?: today)?",
             r"what tasks (?:are there|do i have|do we have)(?: today| for today)?",
         ],
         "menu": [
@@ -227,39 +247,46 @@ _COMMANDS = {
     },
     "es": {
         "next": [
-            r"(?:(?:pasa|ve|vamos|ir|pasar) al |el )?(?:siguiente|proximo)(?: paso)?",
+            r"(?:(?:pasa|ve|vamos|ir|pasar) al |(?:(?:cual es|dime|lee|leeme|muestrame) )?el )?"
+            r"(?:siguiente|proximo)(?: paso)?|que paso (?:sigue|viene|toca)(?: despues)?",
             r"(?:el )?paso siguiente|adelante|avanza|avanzar|continua|continuar|sigue|seguir",
             r"que (?:sigue|viene)(?: despues)?|(?:y )?que mas",
         ],
         "previous": [
-            r"(?:(?:ve|vuelve|volver|vamos|ir) al |el )?(?:paso )?anterior",
+            r"(?:(?:ve|vuelve|volver|vamos|ir) al |(?:(?:cual es|cual era|dime|lee|leeme) )?el )?"
+            r"(?:paso )?anterior",
             r"(?:(?:ve|vuelve|volver|vamos|ir) al |el )?anterior paso",
         ],
         "back": [
-            r"(?:(?:un paso|ve|vete|vuelve|volver|ir|vamos) )?(?:para |hacia )?atras|vuelve|volver"
+            r"(?:(?:ve|vete|vuelve|volver|ir|vamos) )?(?:un paso )?(?:para |hacia )?atras",
+            r"(?:vuelve|volver)(?: un paso)?",
         ],
         "repeat": [
             r"(?:repite|repetir|repiteme|lee|leeme)(?: eso| (?:el|este) paso)?"
             r"(?: otra vez| de nuevo)?",
             r"repitelo|otra vez|de nuevo|dilo (?:otra vez|de nuevo)|que has dicho|como has dicho",
+            r"(?:me )?lo repites(?: otra vez)?|repetirlo|como",
             r"(?:en |por )?que paso (?:estoy|estamos|voy|vamos)|paso actual",
         ],
         "step": [
-            r"(?:(?:ve|vuelve|volver|salta|pasa|vamos|ir) al |el |lee el |muestra el )?"
-            r"paso (?:numero )?(?P<n>\w+)",
-            r"(?:(?:ve|vuelve|volver|salta|pasa|vamos|ir) al |el |lee el |muestra el )?"
+            r"(?:(?:ve|vuelve|volver|salta|pasa|vamos|ir) al |(?:(?:dime|lee|leeme|muestra|muestrame"
+            r"|ensename) )?el )?paso (?:numero )?(?P<n>\w+)",
+            r"(?:(?:ve|vuelve|volver|salta|pasa|vamos|ir) al |(?:(?:dime|lee|leeme|muestra|muestrame"
+            r"|ensename) )?el )?"
             r"(?P<nth>\w+) paso",
         ],
         "ingredients": [
             r"(?:(?:dime|lee|leeme|muestra|muestrame|ensename|cuales son|que son) )?"
             r"(?:los |la lista de )?(?:los )?ingredientes(?: otra vez)?",
-            r"que (?:ingredientes )?(?:necesito|necesitamos|hace falta|hacen falta|lleva)",
+            r"que (?:ingredientes )?(?:necesito|necesitamos|hace falta|hacen falta|lleva)"
+            r"(?: esto| esta receta| la receta| este plato)?",
         ],
         "tasks": [
             r"(?:(?:dime|lee|leeme|muestra|muestrame|ensename|cuales son) )?(?:las |mis )?tareas"
             r"(?: de| para)?(?: hoy)?",
             r"que (?:tareas )?(?:hay|tengo|tenemos)(?: que hacer| para)? hoy(?: que hacer)?",
             r"que tareas (?:hay|tengo|tenemos)|que (?:hay|tengo|tenemos) que hacer",
+            r"(?:hay|tengo|tenemos) (?:alguna )?tareas?(?: para)?(?: hoy)?",
         ],
         "menu": [
             r"que (?:hay|tenemos|toca)(?: hoy| esta noche)?(?: para| de)? (?:la |el )?(?P<meal>\w+)"
@@ -267,8 +294,8 @@ _COMMANDS = {
             r"que (?:vamos a )?(?P<meal>desayunar|almorzar|merendar|cenar|desayunamos|almorzamos"
             r"|merendamos|cenamos)(?: hoy| esta noche)?",
             r"(?:(?:cual es|dime|ensename|muestrame) )?(?:la |el )?"
-            r"(?P<meal>desayuno|comida|almuerzo|merienda|cena)(?: de)?(?: hoy| esta noche)?",
-            r"que (?:hay (?:hoy )?(?:de|para) comer|comemos|vamos a comer)(?: hoy)?",
+            r"(?P<meal>desayuno|comida|almuerzo|merienda|cena|ensalada)(?: de)?(?: hoy| esta noche)?",
+            r"que (?:(?:hay|tenemos|toca) (?:hoy )?(?:de|para) comer|comemos|vamos a comer)(?: hoy)?",
             r"que (?:hay|toca) hoy",
             r"(?:(?:cual es|que hay en|dime|ensename|muestrame) )?(?:el )?menu(?: de)?(?: hoy)?",
             r"cual es la (?:siguiente|proxima) comida",
@@ -313,10 +340,12 @@ def understand(text: str, language: str) -> Command | None:
         if action == "step":
             word = got.get("n")
             if word is not None:
-                number = int(word) if re.fullmatch("[0-9]{1,3}", word) else None
-                number = _NUMBER[language].get(word) if number is None else number
+                number = _NUMBER[language].get(word)
             else:
-                number = _ORDINAL[language].get(got["nth"] or "")
+                word = got["nth"] or ""
+                number = _ORDINAL[language].get(word)
+            if digits := re.fullmatch("([0-9]{1,3})(?:st|nd|rd|th|o|a|er)?", word):
+                number = int(digits[1])
             if number is None:
                 continue
             return Command(action, step=number - 1)
@@ -324,7 +353,7 @@ def understand(text: str, language: str) -> Command | None:
             if (meal := MEAL_WORDS[language].get(got["meal"])) is None:
                 continue
             return Command(action, meal=meal)
-        return Command(action, dish=got.get("dish") or "")
+        return Command(action, dish=(got.get("dish") or "").removesuffix(" recipe"))
     return None
 
 
@@ -332,7 +361,7 @@ def understand(text: str, language: str) -> Command | None:
 MOVES = {"next", "previous", "back", "step", "repeat", "ingredients"}
 # Unless the word can be the answer: "Shall I change it?" "Go on."
 AGREES = {
-    "en": {"go on", "continue", "carry on", "forward", "go forward"},
+    "en": {"go on", "continue", "carry on", "move on", "keep going", "forward", "go forward"},
     "es": {
         *("adelante", "avanza", "avanzar", "continua", "continuar", "sigue", "seguir"),
         *("que mas", "y que mas"),
