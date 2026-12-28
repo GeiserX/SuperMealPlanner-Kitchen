@@ -59,7 +59,7 @@ def voice(hass: HomeAssistant, entry: MockConfigEntry) -> Voice:
 
 
 async def test_cooking_by_voice(voice: Voice, kitchen: Any, server: FakeServer) -> None:
-    said = await voice.say("Cook the bake hake")
+    said = await voice.say("Cook the baked hakes")
     assert said == "Baked hake. Step 1 of 3. Heat the oven."
     assert kitchen.state["view"] == "cook"
     assert kitchen.state["cook"]["ingredients"][0] == "Baked hake 400 g (≈ 2 pieces)"

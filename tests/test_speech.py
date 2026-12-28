@@ -7,7 +7,7 @@ import pytest
 from custom_components.supermealplanner_kitchen.speech import (
     MEALS,
     WORDS,
-    _alike,
+    _key,
     find_dishes,
     meal_word,
     normal,
@@ -153,7 +153,7 @@ DISHES = {
     [
         ("the baked hake", ["hake"]),
         ("hake", ["hake"]),
-        ("bake hake with potato", ["hake"]),
+        ("baked hake with potato", ["hake"]),
         ("la merluza", ["merluza"]),
         ("MERLUZA AL HORNO", ["merluza"]),
         ("merlusa", ["merluza"]),
@@ -161,7 +161,7 @@ DISHES = {
         ("tomato", ["soup", "salad"]),  # never a guess
         ("tomatoes soup", ["soup"]),
         ("rice", ["rice"]),  # the whole name of one
-        ("chicken rice", ["rice-chicken"]),
+        ("chicken rice", []),
         ("cake", []),
         ("the", []),
         ("something with fish", []),
@@ -178,7 +178,7 @@ DISHES = {
         # how it sounds
         ("rise with chicken", ["rice-chicken"]),
         ("mer luza", ["merluza"]),
-        ("merlusa al orno", ["merluza"]),
+        ("merlusa al horno", ["merluza"]),
         ("baked hake with potatoes for six", []),
         ("merluza al horno con patatas sin sal", []),
     ],
@@ -189,6 +189,8 @@ def test_dishes(said: str, found: list[str]) -> None:
 
 def test_cook_a_dish_and_the_word_recipe() -> None:
     assert understand("Cook the baked hake recipe", "en").dish == "the baked hake"
+    assert understand("Cook the recipe for hake", "en").dish == "hake"
+    assert understand("Prepara la receta de merluza", "es").dish == "merluza"
 
 
 def test_meal_word() -> None:
@@ -230,9 +232,33 @@ def test_a_wish_about_an_ingredient_never_opens_the_plain_recipe(name: str, wish
         assert find_dishes(said, NAMES) == [], said
 
 
+@pytest.mark.parametrize(
+    ("said", "name"),
+    [
+        ("la ensalada sin nueces", "Ensalada sin gluten con nueces"),
+        ("la ensalada sin nue ces", "Ensalada sin gluten con nueces"),
+        ("la ensalada baja en nueces", "Ensalada baja en calorías con nueces"),
+        ("la ensalada nonaranjas", "Ensalada de naranjas"),
+        ("el guiso sinsalchichones", "Guiso de salchichones"),
+        ("cuatro pizzas", "Pizza cuatro quesos"),
+        ("arroz con pimientas", "Arroz con pimientos"),
+        ("brownies, walnut free", "Gluten-free walnut brownies"),
+        ("bars, no peanut butter", "No-bake peanut butter bars"),
+        ("sushi with out salmon", "Inside-out salmon sushi"),
+        ("2 banana pancakes", "2-ingredient banana pancakes"),
+        ("one lentil chili", "One-pot lentil chili"),
+        ("shrimp, hold the butter", "Old Bay butter shrimp"),
+        ("salad with jam", "Roasted yam salad"),
+        ("tart nonectarine", "Nectarine tart"),
+        ("pear barley soup", "Pearl barley soup"),
+    ],
+)
+def test_words_taken_from_the_name_do_not_make_it_the_name(said: str, name: str) -> None:
+    assert find_dishes(said, {"x": name}) == []
+
+
 def test_a_name_with_such_a_word_still_opens() -> None:
     assert find_dishes("la pasta sin gluten", NAMES) == ["gluten"]
-    assert find_dishes("pollo con soya", NAMES) == ["soja"]
 
 
 FOODS_EN = (
@@ -266,4 +292,6 @@ FOODS_ES = (
 
 @pytest.mark.parametrize("foods", [FOODS_EN, FOODS_ES])
 def test_two_foods_are_never_the_same_word(foods: str) -> None:
-    assert [pair for pair in combinations(foods.split(), 2) if _alike(*pair)] == []
+    assert [
+        pair for pair in combinations(foods.split(), 2) if _key([pair[0]]) == _key([pair[1]])
+    ] == []

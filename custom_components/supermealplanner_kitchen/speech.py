@@ -10,7 +10,7 @@ import re
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
-from difflib import SequenceMatcher
+from itertools import combinations
 
 WORDS = {
     "en": {
@@ -371,7 +371,9 @@ def _command(said: str, language: str) -> Command | None:
             if (meal := MEAL_WORDS[language].get(got["meal"])) is None:
                 continue
             return Command(action, meal=meal)
-        return Command(action, dish=(got.get("dish") or "").removesuffix(" recipe"))
+        dish = (got.get("dish") or "").removesuffix(" recipe")
+        dish = re.sub(r"^(?:the recipe (?:for|of)|la receta (?:del?|para)) ", "", dish)
+        return Command(action, dish=dish)
     return None
 
 
@@ -406,66 +408,36 @@ def _tokens(text: str) -> list[str]:
     return [w for w in normal(text).split() if w not in SMALL_WORDS]
 
 
-def _stem(word: str) -> str:
-    return re.sub(r"(?<=\w{3})e?s$", "", word)
+# Letters that sound the same: "rise" is "rice", "merlusa" is "merluza"
+_SOUNDS = [("ll", "y"), ("c(?=[ei])|z", "s"), ("v", "b")]
 
 
-# Letters that sound the same in one of the languages: "rise" is "rice", "soya" is "soja"
-_SOUNDS = [
-    ("ll", "y"),
-    ("j", "y"),
-    ("qu", "k"),
-    ("c(?=[ei])|z", "s"),
-    ("c", "k"),
-    ("v", "b"),
-    ("h", ""),
-]
-
-
-def _sound(word: str) -> str:
-    for letters, sound in _SOUNDS:
-        word = re.sub(letters, sound, word)
-    return _stem(word)
-
-
-def _alike(a: str, b: str) -> bool:
-    """The same word, its plural, or a small slip of the speech to text.
-
-    Strict, because a wrong yes opens a recipe with what someone cannot eat, and a wrong no only
-    asks the chef: "chickpea" is not "chicken", "sinnueces" is not "nueces".
-    """
-    if a == b or _stem(a) == _stem(b) or _sound(a) == _sound(b):
-        return True
-    if a[0] != b[0] or min(len(a), len(b)) < 4:
-        return False
-    return SequenceMatcher(None, a, b).ratio() >= 0.88
-
-
-def _matches(said: list[str], name: list[str]) -> bool:
-    """Every word said is a different word of the name. One word more is another wish: "no salt"."""
-    left = list(name)
-    words = iter(range(len(said)))
-    for i in words:
-        hit = next((x for x in left if x == said[i]), None) or next(
-            (x for x in left if _alike(x, said[i])), None
-        )
-        if hit is None and i + 1 < len(said):  # "beet root" for "beetroot"
-            hit = next((x for x in left if x == said[i] + said[i + 1]), None)
-            next(words)
-        if hit is None:
-            return False
-        left.remove(hit)
-    return True
+def _key(words: list[str]) -> str:
+    """How the words sound, without plurals or spaces: "beet roots" is "beetroot"."""
+    key = ""
+    for word in words:
+        for letters, sound in _SOUNDS:
+            word = re.sub(letters, sound, word)
+        key += re.sub(r"(?<=\w{3})(?:es|e|s)$", "", word)
+    return key
 
 
 def find_dishes(said: str, dishes: dict[str, str]) -> list[str]:
-    """The ids of the dishes ({id: name}) that `said` may mean: none, the one, or several."""
-    words = _tokens(said)
-    if not words:
+    """The ids of the dishes ({id: name}) that `said` names: none, the one, or several.
+
+    It has to be the name or an unbroken piece of it. Strict, because a wrong yes opens a recipe
+    with what someone cannot eat, and a wrong no only asks the chef: "salad without nuts" is not
+    "Salad without gluten with nuts", though every word of it is there.
+    """
+    if not (key := _key(_tokens(said))):
         return []
     names = {rid: _tokens(name) for rid, name in dishes.items()}
-    exact = [rid for rid, name in names.items() if name == words]
-    return exact or [rid for rid, name in names.items() if _matches(words, name)]
+    exact = [rid for rid, name in names.items() if _key(name) == key]
+    return exact or [
+        rid
+        for rid, name in names.items()
+        if any(_key(name[i:j]) == key for i, j in combinations(range(len(name) + 1), 2))
+    ]
 
 
 def meal_word(said: str, language: str) -> str | None:
